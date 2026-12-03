@@ -1,0 +1,87 @@
+<script type="text/javascript">
+(function() {
+    const positive = function(v) { return Number.isInteger(Number(v)) && Number(v) > 0; };
+    RED.nodes.registerType('iotdb-server', {
+        category: 'config',
+        defaults: {
+            name: {value:''}, host:{value:'127.0.0.1',required:true}, port:{value:6667,required:true,validate:positive},
+            model:{value:'tree',required:true}, database:{value:''}, timestampPrecision:{value:'ms'},
+            timeoutMs:{value:15000,validate:positive}, connectTimeoutMs:{value:10000,validate:positive}, maxQueue:{value:32,validate:positive},
+            tls:{value:false}, caFile:{value:''}, javaPath:{value:''}, sdkClasspath:{value:''}
+        },
+        credentials: {username:{type:'text'},password:{type:'password'}},
+        label: function() { return this.name || this.host+':'+this.port+' ('+this.model+')'; },
+        oneditprepare: function() {
+            const update = function() { $('.iotdb-table-option').toggle($('#node-config-input-model').val()==='table'); $('.iotdb-tls-option').toggle($('#node-config-input-tls').prop('checked')); };
+            $('#node-config-input-model, #node-config-input-tls').on('change',update); update();
+        }
+    });
+    RED.nodes.registerType('iotdb-operator', {
+        category:'storage', color:'#8ec9d2', defaults:{name:{value:''},server:{value:'',type:'iotdb-server',required:true},mode:{value:'auto'},sql:{value:''},maxRows:{value:10000,validate:positive},maxBytes:{value:8388608,validate:positive}},
+        inputs:1,outputs:1,icon:'font-awesome/fa-database',align:'right',label:function(){return this.name || 'IoTDB SQL';}
+    });
+    RED.nodes.registerType('iotdb-consumer', {
+        category:'storage',color:'#8ec9d2',defaults:{name:{value:''},server:{value:'',type:'iotdb-server',required:true},topic:{value:'',required:true},groupId:{value:'',required:true},consumerId:{value:'',required:true},ackMode:{value:'manual'},pollMs:{value:1000,validate:positive},maxInFlight:{value:4,validate:positive},maxRows:{value:10000,validate:positive},maxBytes:{value:8388608,validate:positive}},
+        inputs:1,outputs:1,icon:'font-awesome/fa-rss',label:function(){return this.name || 'IoTDB consumer';},inputLabels:'ACK / pause / resume',outputLabels:'subscription records'
+    });
+})();
+</script>
+
+<script type="text/html" data-template-name="iotdb-server">
+    <div class="form-row"><label for="node-config-input-name">Name / 名称</label><input type="text" id="node-config-input-name"></div>
+    <div class="form-row"><label for="node-config-input-host">Host / 地址</label><input type="text" id="node-config-input-host"></div>
+    <div class="form-row"><label for="node-config-input-port">Port / 端口</label><input type="number" id="node-config-input-port"></div>
+    <div class="form-row"><label for="node-config-input-username">User / 用户</label><input type="text" id="node-config-input-username" autocomplete="off"></div>
+    <div class="form-row"><label for="node-config-input-password">密码 Password</label><input type="password" id="node-config-input-password" autocomplete="new-password"></div>
+    <div class="form-row"><label for="node-config-input-model">Model / 模型</label><select id="node-config-input-model"><option value="tree">Tree / 树模型</option><option value="table">Table / 表模型</option></select></div>
+    <div class="form-row iotdb-table-option"><label for="node-config-input-database">Database / 库</label><input type="text" id="node-config-input-database" placeholder="Optional for fully qualified SQL"></div>
+    <div class="form-row"><label for="node-config-input-timestampPrecision">Time precision</label><select id="node-config-input-timestampPrecision"><option value="ms">ms / 毫秒</option><option value="us">us / 微秒</option><option value="ns">ns / 纳秒</option></select></div>
+    <div class="form-tips">时间精度须与服务端一致；此设置用于消息标注，不改变数据库精度。</div>
+    <div class="form-row"><label for="node-config-input-timeoutMs">Request ms</label><input type="number" id="node-config-input-timeoutMs"></div>
+    <div class="form-row"><label for="node-config-input-connectTimeoutMs">Connect ms</label><input type="number" id="node-config-input-connectTimeoutMs"></div>
+    <div class="form-row"><label for="node-config-input-maxQueue">Queue limit</label><input type="number" id="node-config-input-maxQueue"></div>
+    <div class="form-row"><label for="node-config-input-tls">SQL TLS</label><input type="checkbox" id="node-config-input-tls" style="width:auto"></div>
+    <div class="form-row iotdb-tls-option"><label for="node-config-input-caFile">CA file</label><input type="text" id="node-config-input-caFile" placeholder="Trusted CA PEM path on the Node-RED host"></div>
+    <div class="form-row"><label for="node-config-input-javaPath">Java</label><input type="text" id="node-config-input-javaPath" placeholder="java (subscription only)"></div>
+    <div class="form-row"><label for="node-config-input-sdkClasspath">SDK classpath</label><input type="text" id="node-config-input-sdkClasspath" placeholder="IOTDB_SUBSCRIPTION_CLASSPATH environment variable"></div>
+</script>
+<script type="text/html" data-template-name="iotdb-operator">
+    <div class="form-row"><label for="node-input-name">Name / 名称</label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-server">Server / 连接</label><input type="text" id="node-input-server"></div>
+    <div class="form-row"><label for="node-input-mode">Mode / 操作</label><select id="node-input-mode"><option value="auto">Auto / 自动</option><option value="query">Query / 查询</option><option value="execute">Execute / 写入与管理</option></select></div>
+    <div class="form-row"><label for="node-input-sql">SQL</label><textarea id="node-input-sql" rows="5" style="width:70%" placeholder="Leave empty to use msg.topic"></textarea></div>
+    <div class="form-row"><label for="node-input-maxRows">Max rows</label><input type="number" id="node-input-maxRows"></div>
+    <div class="form-row"><label for="node-input-maxBytes">Max bytes</label><input type="number" id="node-input-maxBytes"></div>
+</script>
+<script type="text/html" data-template-name="iotdb-consumer">
+    <div class="form-tips">开发预览：当前 TimechoDB 2.0.12.1 的订阅尚未通过持久恢复验收。断线或重部署后会停止并报告 RECOVERY_REQUIRED，避免自动从新起点跳过数据。暂不用于要求连续可靠交付的生产流程。</div>
+    <div class="form-row"><label for="node-input-name">Name / 名称</label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-server">Server / 连接</label><input type="text" id="node-input-server"></div>
+    <div class="form-row"><label for="node-input-topic">Topic / 主题</label><input type="text" id="node-input-topic"></div>
+    <div class="form-row"><label for="node-input-groupId">Consumer group</label><input type="text" id="node-input-groupId"></div>
+    <div class="form-row"><label for="node-input-consumerId">Consumer ID</label><input type="text" id="node-input-consumerId"></div>
+    <div class="form-row"><label for="node-input-ackMode">ACK / 确认</label><select id="node-input-ackMode"><option value="manual">Manual / 下游回送 ACK</option><option value="delivery">On delivery / 发送后确认</option></select></div>
+    <div class="form-tips">“发送后确认”仅表示消息已交给流程。需要处理成功后确认时，选择手动模式，将原 msg.iotdb.ackToken 回送本节点。</div>
+    <div class="form-row"><label for="node-input-pollMs">Poll timeout ms</label><input type="number" id="node-input-pollMs"></div>
+    <div class="form-row"><label for="node-input-maxInFlight">Pending batches</label><input type="number" id="node-input-maxInFlight"></div>
+    <div class="form-row"><label for="node-input-maxRows">Max batch rows</label><input type="number" id="node-input-maxRows"></div>
+    <div class="form-row"><label for="node-input-maxBytes">Max batch bytes</label><input type="number" id="node-input-maxBytes"></div>
+</script>
+
+<script type="text/html" data-help-name="iotdb-server">
+    <p>Shared Apache IoTDB / TimechoDB connection. Credentials are stored by Node-RED, separately from exported flow configuration. Configure one connection per model/database. The timestamp precision must match the server.</p>
+    <p>SQL uses the official Node.js client. Native subscription additionally needs Java 17+ and a matching official Java subscription SDK classpath. Native subscription TLS is not supported by this bridge; use a trusted network or encrypted tunnel. SQL TLS always verifies certificates.</p>
+</script>
+<script type="text/html" data-help-name="iotdb-operator">
+    <p>Executes the configured SQL, or <code>msg.topic</code> if the SQL field is empty. Query results replace <code>msg.payload</code> with an array of objects. Non-query success returns <code>{success:true}</code>. Other message fields are preserved.</p>
+    <p><code>msg.iotdb</code> includes operation, model, columns and row count. INT64 and timestamps use decimal strings; binary data uses <code>0x</code> hex. Duplicate column names receive #2, #3 suffixes. Row/byte limit violations fail the whole result without silently truncating.</p>
+    <p>SQL is executed literally, with no placeholder substitution or automatic write retry. Use explicit query/execute mode for SQL that automatic classification cannot identify. Configure database/model on the server node; shared-session USE/SET SQL_DIALECT are rejected. Route errors to Catch.</p>
+</script>
+<script type="text/html" data-help-name="iotdb-consumer">
+    <p>Consumes an existing record-format Topic through the official Java Pull Consumer. Tree/Table support depends on the exact server release and enabled capabilities. TsFile payloads are rejected without acknowledgement.</p>
+    <p><code>msg.payload</code> is an array of <code>{source,timestamp,values}</code>. The timestamp and INT64 fields are strings. <code>msg.iotdb</code> carries model, schemas, group, consumer and the opaque <code>ackToken</code>.</p>
+    <p>For manual acknowledgement, return the original <code>msg.iotdb.ackToken</code> to this node after all required downstream work succeeds; optionally set <code>msg.iotdb.action="ack"</code>. ACK inputs do not emit another data message. Use Complete to observe ACK completion, Catch for failures. Tokens become invalid after reconnection/redeployment; redelivered data has new tokens.</p>
+    <p><code>msg.iotdb.action="pause"</code> stops future polling while retaining the connection and heartbeat. An already-running poll may complete. <code>resume</code> resumes polling within that same live session. Bound pending batches protect memory.</p>
+    <p><b>Development preview: durable recovery is not certified.</b> TimechoDB 2.0.12.1 implicitly unsubscribes on consumer close/inactivity. A stable group ID alone does not retain progress. Connection loss stops this node with <code>RECOVERY_REQUIRED</code>; there is no automatic resubscription. A durable marker under the Node-RED user directory prevents a redeploy from silently reusing the group. The marker is not a data backup or offset checkpoint. See the recovery runbook before starting a new subscription.</p>
+    <p>Use idempotent downstream operations. Live-session redelivery and manual ACK work, but shutdown continuity is not guaranteed. Unsupported features/configuration stop consumption. One active consumer per topic/group is permitted by the current restart interlock.</p>
+</script>

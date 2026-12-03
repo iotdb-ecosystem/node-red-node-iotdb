@@ -1,0 +1,8 @@
+[
+  {"id":"iotdb-example-sql","type":"tab","label":"IoTDB SQL example","disabled":false,"info":"Configure the server credentials, then click Inject. This example only queries the server version."},
+  {"id":"iotdb-example-server","type":"iotdb-server","name":"Local TimechoDB / IoTDB","host":"127.0.0.1","port":6667,"model":"tree","timestampPrecision":"ms","timeoutMs":15000,"connectTimeoutMs":10000,"maxQueue":32},
+  {"id":"iotdb-example-inject","type":"inject","z":"iotdb-example-sql","name":"Query version","props":[{"p":"topic","vt":"str"}],"topic":"SHOW VERSION","repeat":"","once":false,"x":150,"y":120,"wires":[["iotdb-example-query"]]},
+  {"id":"iotdb-example-query","type":"iotdb-operator","z":"iotdb-example-sql","server":"iotdb-example-server","name":"IoTDB SQL","mode":"query","sql":"","maxRows":10000,"maxBytes":8388608,"x":380,"y":120,"wires":[["iotdb-example-result"]]},
+  {"id":"iotdb-example-result","type":"debug","z":"iotdb-example-sql","name":"Result","active":true,"tosidebar":true,"console":false,"complete":"true","x":620,"y":120,"wires":[]},
+  {"id":"iotdb-example-catch","type":"catch","z":"iotdb-example-sql","scope":["iotdb-example-query"],"uncaught":false,"x":380,"y":220,"wires":[["iotdb-example-result"]]}
+]
