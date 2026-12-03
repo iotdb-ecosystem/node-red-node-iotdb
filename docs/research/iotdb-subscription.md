@@ -35,7 +35,7 @@ public boolean getSubscriptionEnabled() {
 
 来源：[固定版本 CommonConfig 常量](https://github.com/apache/iotdb/blob/7c0de0654c603b5e8356190e2c3df69194993432/iotdb-core/node-commons/src/main/java/org/apache/iotdb/commons/conf/CommonConfig.java#L61)、[getter 实现](https://github.com/apache/iotdb/blob/7c0de0654c603b5e8356190e2c3df69194993432/iotdb-core/node-commons/src/main/java/org/apache/iotdb/commons/conf/CommonConfig.java#L2497)。
 
-**从能力模型看，可以设计一个与 TDengine consumer 对应的 IoTDB consumer。**
+**从能力模型看，可以为 IoTDB 设计一个与其他时序数据库 consumer 对应的消费节点。**
 
 | 能力 | IoTDB 中的对应概念 | Node-RED 设计含义 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ public boolean getSubscriptionEnabled() {
 
 投递语义不能按端到端 exactly-once 设计。消息在失败或未确认情况下可能重投，跨 Region 也不能假设全局事件时间有序。下游执行告警、外部写入等动作时，需要明确幂等与乱序处理方式。
 
-IoTDB Topic 也不能直接照搬 TDengine 的 `CREATE TOPIC ... AS SELECT ... WHERE ...`。基础树模型 Topic 主要定义路径、时间和消费模式；对于测点超限告警，Node-RED 首版可采用 `iotdb-consumer → Switch 条件判断 → 告警处理`。数据库侧处理插件及表模型过滤能力应单独按版本核实。
+IoTDB Topic 也不能直接照搬其他时序数据库的 `CREATE TOPIC ... AS SELECT ... WHERE ...` 写法。基础树模型 Topic 主要定义路径、时间和消费模式；对于测点超限告警，Node-RED 首版可采用 `iotdb-consumer → Switch 条件判断 → 告警处理`。数据库侧处理插件及表模型过滤能力应单独按版本核实。
 
 来源：[Apache 订阅概念](https://iotdb.apache.org/UserGuide/latest/User-Manual/Data-subscription_apache.html)、[Java 订阅 API](https://iotdb.apache.org/UserGuide/latest/API/Programming-Data-Subscription_apache.html)、[2.0.11 Pull 接口](https://github.com/apache/iotdb/blob/7c0de0654c603b5e8356190e2c3df69194993432/iotdb-client/subscription/src/main/java/org/apache/iotdb/session/subscription/consumer/ISubscriptionTreePullConsumer.java)、[Push 的自动拉取实现](https://github.com/apache/iotdb/blob/7c0de0654c603b5e8356190e2c3df69194993432/iotdb-client/subscription/src/main/java/org/apache/iotdb/session/subscription/consumer/base/AbstractSubscriptionPushConsumer.java)。
 
@@ -72,7 +72,7 @@ IoTDB Topic 也不能直接照搬 TDengine 的 `CREATE TOPIC ... AS SELECT ... W
 | 原生 Node.js Consumer | 服务端启用订阅；自行补齐或推动官方 Node.js SDK 增加订阅 API | 长期可形成 npm 安装即可使用的 Node-RED 插件 | 要实现完整订阅协议及生命周期，工作量明显大于包装 SQL API |
 | 定时增量 SQL 查询 | 当前数据库能正常查询即可 | 适合先满足看板刷新、周期查询等需求，沿用现有 Node.js 客户端 | 不具备数据库 Consumer Group/commit 语义；需要自己处理游标、重叠窗口、迟到数据与去重 |
 
-若目标是正式对齐 TDengine 的 consumer，建议把原生订阅纳入路线图：先完成服务端构建选择，再用 Java Pull Consumer 做最小闭环验证，同时把 Node-RED 的消息和 ACK 接口与桥接实现分离。若交付目标要求纯 Node.js，则将补齐 Node.js 订阅客户端列为独立工作项。
+若目标是正式对齐主流时序数据库的 consumer 语义，建议把原生订阅纳入路线图：先完成服务端构建选择，再用 Java Pull Consumer 做最小闭环验证，同时把 Node-RED 的消息和 ACK 接口与桥接实现分离。若交付目标要求纯 Node.js，则将补齐 Node.js 订阅客户端列为独立工作项。
 
 对当前安装包，可以先交付 `iotdb-sql` 和 `iotdb-write`。如提供定时查询节点，应在界面与文档中明确标为轮询；不要让用户将其误认为带有服务端消费进度的原生订阅。
 
