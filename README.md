@@ -102,6 +102,10 @@ Default is manual ACK: keep `msg.iotdb.ackToken` and send it back to the same co
 
 Maintained by Timecho engineers in this organization; published to npm as @timecho/node-red-node-iotdb.
 
+## Provenance
+
+This project is the Apache IoTDB counterpart of [`kevinpan45/node-red-contrib-tdengine`](https://github.com/kevinpan45/node-red-contrib-tdengine), a TDengine connector integration. The upstream repository publishes no reusable license, so this is an independent implementation written for Apache IoTDB and referenced for scope and behaviour only; no upstream code is included.
+
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
