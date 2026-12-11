@@ -102,10 +102,6 @@ return msg;
 
 由 Timecho 工程师在本组织内维护；以 @timecho/node-red-node-iotdb 发布到 npm。
 
-## 上游来源
-
-本项目是 [`kevinpan45/node-red-contrib-tdengine`](https://github.com/kevinpan45/node-red-contrib-tdengine) 的 Apache IoTDB 对应实现，该上游是面向 TDengine 的消息中间件集成。上游仓未声明可复用的开源协议，因此本项目是面向 Apache IoTDB 独立编写的实现，仅参考上游的功能范围与行为，不含上游代码。
-
 ## 许可证
 
 Apache-2.0，见 [LICENSE](LICENSE)。
